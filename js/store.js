@@ -7,15 +7,20 @@
  *            endDate, status:'plan'|'ongoing'|'done', budget(数字,0=未设),
  *            spent(已花费数字), impression(≤300), notes(攻略备注≤500),
  *            days: [{ date:'YYYY-MM-DD', items: [{ id, time('HH:MM'可空), text(≤50), done }] }],
- *            packing: [{ id, text(≤30), cat:证件|衣物|电子|洗漱|药品|其他, done }], ts }
+ *            packing: [{ id, text(≤30), cat:证件|衣物|电子|洗漱|药品|其他, done }],
+ *            tickets: [{ id, date('YYYY-MM-DD'乘车日,可空), no(车次/航班号≤20), from(出发站≤20),
+ *                       to(到达站≤20), depart('HH:MM'可空), arrive('HH:MM'可空),
+ *                       amount(数字,0=未填), photo(票据照片dataURL,仅接受data:image/开头且长度<400000,可空),
+ *                       note(≤50) }], ts }
  * 多端合并：计划按 id 并集（本地新增都保留）。
- *   取舍：plan 嵌套层级深（days→items / packing 两个数组），做条目级合并复杂且易错，
+ *   取舍：plan 嵌套层级深（days→items / packing / tickets 三个数组），做条目级合并复杂且易错，
  *   因此同 id 计划整体本地优先、远端同 id 改动不并入；只并集"另一端新建的计划"。
  *   并发编辑同一计划时后同步端会覆盖对端改动（无墓碑可能"复活"删除，家庭多端场景可接受）。
+ *   票据照片 photo 为 dataURL，随计划整体同步；计划内整体本地优先的取舍已有，照片随之一起覆盖。
  * 备份导出：AndroidBridge.saveBackup(json, fileName)
  */
 window.TP = window.TP || {};
-window.TP.version = '1.1.0';
+window.TP.version = '1.2.0';
 
 (function () {
   'use strict';
@@ -106,6 +111,23 @@ window.TP.version = '1.1.0';
       done: !!pk.done
     };
   }
+  function normTicket(tk) {
+    tk = tk || {};
+    var photo = String(tk.photo || '');
+    if (!(photo.indexOf('data:image/') === 0 && photo.length < 400000)) photo = '';
+    return {
+      id: String(tk.id || ''),
+      date: normDate(tk.date),
+      no: String(tk.no || '').trim().slice(0, 20),
+      from: String(tk.from || '').trim().slice(0, 20),
+      to: String(tk.to || '').trim().slice(0, 20),
+      depart: normTime(tk.depart),
+      arrive: normTime(tk.arrive),
+      amount: num0(tk.amount),
+      photo: photo,
+      note: String(tk.note || '').trim().slice(0, 50)
+    };
+  }
   function normPlan(p) {
     p = p || {};
     var days = (Array.isArray(p.days) ? p.days : []).map(normDay)
@@ -113,6 +135,8 @@ window.TP.version = '1.1.0';
     days.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
     var packing = (Array.isArray(p.packing) ? p.packing : []).map(normPack)
       .filter(function (r) { return r.id && r.text; });
+    var tickets = (Array.isArray(p.tickets) ? p.tickets : []).map(normTicket)
+      .filter(function (r) { return r.id; });
     return {
       id: String(p.id || ''),
       title: String(p.title || '').trim().slice(0, 30) || '新计划',
@@ -127,6 +151,7 @@ window.TP.version = '1.1.0';
       notes: String(p.notes || '').slice(0, 500),
       days: days,
       packing: packing,
+      tickets: tickets,
       ts: +p.ts || 0
     };
   }
@@ -198,7 +223,7 @@ window.TP.version = '1.1.0';
 
   /* ---------- 冲突合并 ---------- */
   // 计划按 id 并集：远端新增计划追加末尾；同 id 计划本地整体优先。
-  // 取舍见文件头注释：嵌套层级深，不做 days/packing 条目级合并。
+  // 取舍见文件头注释：嵌套层级深，不做 days/packing/tickets 条目级合并。
   function mergePlans(remote) {
     var R = (Array.isArray(remote) ? remote : []).map(normPlan).filter(function (r) { return r.id; });
     var out = store.plans.slice();
@@ -231,6 +256,7 @@ window.TP.version = '1.1.0';
       notes: '',
       days: genDays(fields.startDate, fields.endDate),
       packing: [],
+      tickets: [],
       ts: Date.now()
     });
     store.plans.push(p);
@@ -355,6 +381,46 @@ window.TP.version = '1.1.0';
     var p = store.plan(pid);
     if (!p) return;
     p.packing = p.packing.filter(function (pk) { return !pk.done; });
+    bump();
+  };
+
+  /* ---------- 车票 / 大交通 ---------- */
+  store.ticketAdd = function (pid, t) {
+    var p = store.plan(pid);
+    if (!p) return;
+    var rec = normTicket(t);
+    if (!rec.no && !rec.from && !rec.to) return; // 车次与站点全空不入库
+    rec.id = newId();
+    p.tickets.push(rec);
+    bump();
+  };
+  store.ticketUpdate = function (pid, tid, patch) {
+    var p = store.plan(pid);
+    if (!p) return;
+    patch = patch || {};
+    for (var i = 0; i < p.tickets.length; i++) {
+      if (p.tickets[i].id !== tid) continue;
+      var cur = p.tickets[i];
+      p.tickets[i] = normTicket({
+        id: cur.id,
+        date: patch.date !== undefined ? patch.date : cur.date,
+        no: patch.no !== undefined ? patch.no : cur.no,
+        from: patch.from !== undefined ? patch.from : cur.from,
+        to: patch.to !== undefined ? patch.to : cur.to,
+        depart: patch.depart !== undefined ? patch.depart : cur.depart,
+        arrive: patch.arrive !== undefined ? patch.arrive : cur.arrive,
+        amount: patch.amount !== undefined ? patch.amount : cur.amount,
+        photo: patch.photo !== undefined ? patch.photo : cur.photo,
+        note: patch.note !== undefined ? patch.note : cur.note
+      });
+      break;
+    }
+    bump();
+  };
+  store.ticketRemove = function (pid, tid) {
+    var p = store.plan(pid);
+    if (!p) return;
+    p.tickets = p.tickets.filter(function (tk) { return tk.id !== tid; });
     bump();
   };
 

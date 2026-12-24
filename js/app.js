@@ -1,7 +1,7 @@
 /* ===== 旅行规划 travel-plan · 页面交互 =====
  * 两个标签页：旅行（计划列表：进行中/已完成 分组）/ 我的（同步说明与备份）。
  * 点计划卡片进入计划详情（页面内视图切换，返回按钮回列表）：
- *   头部状态切换 + 预算编辑 / 每日行程 / 携带清单 / 攻略备注 / 旅行记录 / 删除。
+ *   头部状态切换 + 预算编辑 / 每日行程 / 车票·大交通 / 携带清单 / 攻略备注 / 旅行记录 / 删除。
  * FAB 仅在旅行列表页显示（新建计划 sheet）。
  */
 (function () {
@@ -65,6 +65,38 @@
     confirmCb = null;
   }
 
+  /* ---------- 全屏看图 ---------- */
+  function openImageViewer(src) {
+    $('imgViewerImg').src = src;
+    $('imgViewer').classList.add('show');
+  }
+  function closeImageViewer() {
+    $('imgViewer').classList.remove('show');
+    $('imgViewerImg').removeAttribute('src');
+  }
+
+  /* ---------- 票据照片压缩：长边 1280 JPEG q0.7 → dataURL ---------- */
+  function compressPhoto(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var edge = 1280;
+        var scale = Math.min(1, edge / Math.max(img.width, img.height));
+        var w = Math.max(1, Math.round(img.width * scale));
+        var h = Math.max(1, Math.round(img.height * scale));
+        var cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        cb(cv.toDataURL('image/jpeg', 0.7));
+      };
+      img.onerror = function () { toast('图片读取失败'); };
+      img.src = reader.result;
+    };
+    reader.onerror = function () { toast('图片读取失败'); };
+    reader.readAsDataURL(file);
+  }
+
   /* ---------- 日期工具 ---------- */
   function fmtShort(ds) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ds)) return '';
@@ -93,7 +125,8 @@
       '<div class="pc-sub">' + esc(p.destination || '目的地待定') + ' · ' + rangeTxt(p) + '</div></div>' +
       '<span class="tag tag-' + p.status + '">' + STATUS[p.status].name + '</span></div>';
     html += '<div class="pc-meta"><span>🗓 ' + p.days.length + ' 天</span>' +
-      '<span>🎒 已带 ' + packDone + '/' + p.packing.length + '</span></div>';
+      '<span>🎒 已带 ' + packDone + '/' + p.packing.length + '</span>' +
+      (p.tickets && p.tickets.length ? '<span>🎫 ' + p.tickets.length + '</span>' : '') + '</div>';
     if (p.budget > 0) {
       var pct = Math.min(100, Math.round(p.spent / p.budget * 100));
       html += '<div class="pc-budget"><div class="bar' + (p.spent > p.budget ? ' over' : '') + '">' +
@@ -194,6 +227,30 @@
         '<button class="add-btn" data-act="itemAdd" data-date="' + d.date + '">＋</button></div>';
       html += '</div>';
     });
+
+    // 车票 / 大交通
+    html += '<div class="sec-h">🎫 车票 / 大交通</div>';
+    if (!p.tickets.length) {
+      html += '<div class="group-empty">还没有车票，点下方按钮添加</div>';
+    } else {
+      html += '<div class="tk-block">';
+      p.tickets.forEach(function (tk) {
+        var seg = [];
+        if (tk.date) seg.push(fmtShort(tk.date));
+        if (tk.no) seg.push(esc(tk.no));
+        if (tk.from || tk.to) seg.push(esc(tk.from || '?') + '→' + esc(tk.to || '?'));
+        if (tk.depart || tk.arrive) seg.push((tk.depart || '--:--') + '-' + (tk.arrive || '--:--'));
+        if (tk.amount > 0) seg.push(money(tk.amount));
+        html += '<div class="tk-row" data-tid="' + tk.id + '">' +
+          (tk.photo ? '<img class="tk-thumb" src="' + tk.photo + '" alt="票据" data-act="tkView">' : '') +
+          '<div class="tk-main">' + (seg.join(' · ') || '车票') +
+          (tk.note ? '<div class="tk-note">' + esc(tk.note) + '</div>' : '') + '</div>' +
+          '<button class="pk-del" data-act="tkEdit" title="编辑">✎</button>' +
+          '<button class="pk-del" data-act="tkDel" title="删除">🗑</button></div>';
+      });
+      html += '</div>';
+    }
+    html += '<div class="tk-add-row"><button class="btn block" data-act="tkAdd">＋ 添加车票</button></div>';
 
     // 携带清单
     var packDone = p.packing.filter(function (pk) { return pk.done; }).length;
@@ -355,6 +412,92 @@
     });
   }
 
+  function sheetTicketForm(pid, tid) {
+    var p = S.plan(pid);
+    if (!p) return;
+    var t = null;
+    if (tid) {
+      p.tickets.forEach(function (x) { if (x.id === tid) t = x; });
+      if (!t) return;
+    }
+    var pendingPhoto = t ? t.photo : '';
+    openSheet(
+      '<div class="f-title">' + (t ? '编辑车票' : '添加车票') + '</div>' +
+      '<div class="f-sub">记录车次航班与票价，可传票据截图方便核对</div>' +
+      '<div class="f-field"><label>乘车日（可空）</label><input id="tkDate" class="f-input" type="date" value="' + esc(t ? t.date : '') + '"></div>' +
+      '<div class="f-field"><label>车次 / 航班号</label><input id="tkNo" class="f-input" maxlength="20" placeholder="如 G1024 / MU5100" value="' + esc(t ? t.no : '') + '"></div>' +
+      '<div class="f-field"><div class="f-2col">' +
+      '<div><label>出发站</label><input id="tkFrom" class="f-input" maxlength="20" placeholder="如 北京南" value="' + esc(t ? t.from : '') + '"></div>' +
+      '<div><label>到达站</label><input id="tkTo" class="f-input" maxlength="20" placeholder="如 上海虹桥" value="' + esc(t ? t.to : '') + '"></div>' +
+      '</div></div>' +
+      '<div class="f-field"><div class="f-2col">' +
+      '<div><label>发车时间（可空）</label><input id="tkDepart" class="f-input" type="time" value="' + esc(t ? t.depart : '') + '"></div>' +
+      '<div><label>到站时间（可空）</label><input id="tkArrive" class="f-input" type="time" value="' + esc(t ? t.arrive : '') + '"></div>' +
+      '</div></div>' +
+      '<div class="f-field"><label>金额（元，可空）</label><input id="tkAmount" class="f-input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" value="' + (t && t.amount > 0 ? t.amount : '') + '"></div>' +
+      '<div class="f-field"><label>票据照片（可选，选图自动压缩）</label>' +
+      '<input id="tkPhoto" class="tk-file" type="file" accept="image/*">' +
+      '<div id="tkPhotoPrev" class="tk-prev" style="display:none"></div></div>' +
+      '<div class="f-field"><label>备注（可空）</label><input id="tkNote" class="f-input" maxlength="50" placeholder="如 05车12A 靠窗" value="' + esc(t ? t.note : '') + '"></div>' +
+      (t ? '<div class="f-acts2"><button id="tkDel" class="btn danger">删除车票</button></div>' : '') +
+      '<button id="tkSave" class="btn primary block f-submit">' + (t ? '保存' : '添加车票') + '</button>'
+    );
+
+    function renderTkPhotoPrev() {
+      var box = $('tkPhotoPrev');
+      if (!pendingPhoto) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+      box.style.display = '';
+      box.innerHTML = '<img class="tk-prev-img" src="' + pendingPhoto + '" alt="票据预览">' +
+        '<button type="button" id="tkPhotoClear" class="btn danger tk-prev-clear">清除照片</button>';
+      $('tkPhotoClear').addEventListener('click', function () {
+        pendingPhoto = '';
+        renderTkPhotoPrev();
+      });
+    }
+    renderTkPhotoPrev();
+    $('tkPhoto').addEventListener('change', function () {
+      var file = this.files[0];
+      this.value = '';
+      if (!file) return;
+      compressPhoto(file, function (dataURL) {
+        pendingPhoto = dataURL;
+        renderTkPhotoPrev();
+      });
+    });
+
+    $('tkSave').addEventListener('click', function () {
+      var fields = {
+        date: $('tkDate').value,
+        no: $('tkNo').value,
+        from: $('tkFrom').value,
+        to: $('tkTo').value,
+        depart: $('tkDepart').value,
+        arrive: $('tkArrive').value,
+        amount: $('tkAmount').value === '' ? 0 : $('tkAmount').value,
+        photo: pendingPhoto,
+        note: $('tkNote').value
+      };
+      if (!fields.no && !fields.from && !fields.to) { toast('请至少填写车次或出发/到达站'); return; }
+      if (t) S.ticketUpdate(pid, tid, fields);
+      else S.ticketAdd(pid, fields);
+      closeSheet();
+      toast(t ? '已保存' : '已添加车票');
+    });
+    if (t) {
+      $('tkDel').addEventListener('click', function () {
+        confirmDo('删除车票', '将删除这张车票的记录与票据照片，确定？', true, function () {
+          S.ticketRemove(pid, tid);
+          closeSheet();
+          toast('已删除');
+        });
+      });
+    }
+  }
+
   /* ---------- 详情页行内操作 ---------- */
   function doAddItem(pid, box, date) {
     var txt = box.querySelector('.it-in').value;
@@ -494,6 +637,21 @@
         confirmDo('清空已带', '将移除 ' + dn + ' 件已勾选的物品，确定？', true, function () {
           S.packClearDone(pid);
         });
+      } else if (a === 'tkAdd') {
+        sheetTicketForm(pid, null);
+      } else if (a === 'tkEdit') {
+        var tkR = act.closest('.tk-row');
+        if (tkR) sheetTicketForm(pid, tkR.dataset.tid);
+      } else if (a === 'tkDel') {
+        var tkR2 = act.closest('.tk-row');
+        if (!tkR2) return;
+        var tkTid = tkR2.dataset.tid;
+        confirmDo('删除车票', '将删除这张车票的记录与票据照片，确定？', true, function () {
+          S.ticketRemove(pid, tkTid);
+          toast('已删除');
+        });
+      } else if (a === 'tkView') {
+        openImageViewer(act.getAttribute('src'));
       } else if (a === 'delPlan') {
         confirmDo('删除计划', '将删除「' + p.title + '」及全部行程与清单，并同步到其他设备，确定？', true, function () {
           S.planRemove(pid);
@@ -562,6 +720,7 @@
       closeModal();
       if (cb) cb();
     });
+    $('imgViewer').addEventListener('click', closeImageViewer);
   }
 
   function init() {

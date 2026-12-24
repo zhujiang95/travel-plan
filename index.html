@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>旅行规划</title>
-<link rel="stylesheet" href="css/style.css?v=20261224a">
+<link rel="stylesheet" href="css/style.css?v=20261224b">
 <!-- 暗夜模式：主题初始化与暗色样式（宿主提供，独立运行 404 忽略） -->
 <script src="../../js/theme.js"></script>
 <link rel="stylesheet" href="../../css/theme-dark.css?v=1.0.1">
@@ -22,6 +22,7 @@
       </div>
     </div>
     <div class="topbar-tools">
+      <button class="icon-btn" id="btnTheme" title="深浅色切换">🌓</button>
       <button class="icon-btn" id="btnHome" title="返回小家庭">⌂</button>
     </div>
   </div>
@@ -123,10 +124,13 @@
 <div class="toast" id="toast"></div>
 <div class="data-ver" id="dataVer"></div>
 
+<!-- 全屏看图遮罩 -->
+<div class="img-viewer" id="imgViewer"><img id="imgViewerImg" alt="票据照片大图"></div>
+
 <!-- 宿主环境（小家庭加载时存在；独立运行时 404 忽略） -->
 <script src="../../js/host.js?v=1.5.0"></script>
 <script src="../../js/sync.js?v=1.5.0"></script>
-<script src="js/store.js?v=20261224a"></script>
-<script src="js/app.js?v=20261224a"></script>
+<script src="js/store.js?v=20261224b"></script>
+<script src="js/app.js?v=20261224b"></script>
 </body>
 </html>

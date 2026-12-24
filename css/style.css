@@ -308,6 +308,37 @@ input, textarea, select { font-family: inherit; }
 }
 .pack-empty { padding: 12px 4px; font-size: 12px; color: var(--muted); }
 
+/* 车票 / 大交通 */
+.tk-block {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  padding: 4px 12px 6px;
+  margin-bottom: 11px;
+}
+.tk-row { display: flex; align-items: center; gap: 10px; padding: 9px 0 9px 2px; }
+.tk-row + .tk-row { border-top: 1px dashed #f0e4cd; }
+.tk-thumb {
+  width: 56px; height: 56px; flex: none;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.tk-main { flex: 1; min-width: 0; font-size: 13px; line-height: 1.5; word-break: break-all; }
+.tk-note { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.tk-add-row { margin: 2px 0 14px; }
+.tk-file { width: 100%; font-size: 12px; color: var(--ink-2); }
+.tk-prev { margin-top: 9px; }
+.tk-prev-img {
+  display: block; width: 96px; height: 96px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.tk-prev-clear { margin-top: 8px; font-size: 12px; padding: 5px 14px; }
+
 /* 攻略备注 / 旅行记录 */
 .notes-ta {
   width: 100%; min-height: 110px;
@@ -427,6 +458,22 @@ input, textarea, select { font-family: inherit; }
 .modal-btns { display: flex; gap: 10px; }
 .modal-btns button { flex: 1; padding: 11px 0; border-radius: 12px; font-size: 14px; background: var(--bg); border: 1px solid var(--line); }
 .modal-btns button.danger { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 600; }
+
+/* ===== 全屏看图遮罩 ===== */
+.img-viewer {
+  position: fixed; inset: 0;
+  background: rgba(24, 17, 9, .92);
+  z-index: 400;
+  display: none;
+  align-items: center; justify-content: center;
+  padding: 18px;
+}
+.img-viewer.show { display: flex; }
+.img-viewer img {
+  max-width: 100%; max-height: 100%;
+  border-radius: 10px;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, .5);
+}
 
 /* ===== 表单 ===== */
 .f-title { font-size: 16px; font-weight: 700; padding: 6px 0 2px; }
