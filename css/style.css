@@ -16,6 +16,35 @@
   --radius: 16px;
   --shadow: 0 6px 24px rgba(83, 62, 36, .12);
   --shadow-sm: 0 2px 10px rgba(83, 62, 36, .09);
+  /* 模块特有语义变量（暗色值见文件末尾 html[data-theme="dark"] 块） */
+  --brand-grad: linear-gradient(135deg, #d99c52 0%, #b27335 100%); /* 顶栏/FAB 品牌渐变 */
+  --brand-ink: #fdf6ea;      /* 品牌实底上的浅色文字（顶栏/主按钮/FAB） */
+  --seal-bg: #fdf6ea;        /* 顶栏印章底 */
+  --ongoing-ink: #5a6f9e;    /* 进行中统计数字 */
+  --done-ink: #5e8f52;       /* 已完成统计数字 */
+  --tag-plan-ink: #5a6f9e;   /* 计划状态标签 */
+  --tag-plan-bg: #e9eef8;
+  --tag-plan-line: #c9d5ec;
+  --tag-ongoing-ink: #b06a1f; /* 进行中状态标签 */
+  --tag-ongoing-bg: #f9edd9;
+  --tag-ongoing-line: #ecd3a8;
+  --tag-done-ink: #5e8f52;   /* 已完成状态标签 */
+  --tag-done-bg: #e7f1e2;
+  --tag-done-line: #c8dcc0;
+  --bar-track: #efe4cd;      /* 进度条轨道 */
+  --bar-fill-grad: linear-gradient(90deg, #d99c52, #b27335); /* 进度条填充 */
+  --bar-over-grad: linear-gradient(90deg, #cf6a3f, #b6482e); /* 超期进度条填充 */
+  --soft-line: #e9d2ac;      /* 主色系浅边框（改预算按钮/分区操作） */
+  --day-head-bg: #faf3e6;    /* 日程块头底 */
+  --row-line: #ecdfc8;       /* 行程行虚线分隔 */
+  --row-line-2: #f0e4cd;     /* 清单/车票行虚线分隔 */
+  --chk-border: #d3c3a6;     /* 勾选圈边框 */
+  --add-bg: #fdfaf2;         /* 行程/清单添加行底 */
+  --del-ink: #c4b193;        /* 清单删除按钮弱文字 */
+  --arrow-ink: #cdbb9e;      /* 列表箭头 */
+  --danger-line: #e5c4b5;    /* 危险按钮描边 */
+  --toast-ink: #f6efe2;      /* toast 文字（toast 底为深色 rgba，两主题通用） */
+  --data-ver-ink: #c3b394;   /* 版本号弱文字 */
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -42,8 +71,8 @@ input, textarea, select { font-family: inherit; }
   flex: none;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(135deg, #d99c52 0%, #b27335 100%);
-  color: #fdf6ea;
+  background: var(--brand-grad);
+  color: var(--brand-ink);
   box-shadow: 0 2px 12px rgba(104, 72, 32, .2);
   z-index: 20;
 }
@@ -52,11 +81,11 @@ input, textarea, select { font-family: inherit; }
 .brand-seal {
   width: 36px; height: 36px; flex: none;
   display: grid; place-items: center;
-  background: #fdf6ea;
-  color: #9d6423;
+  background: var(--seal-bg);
+  color: var(--primary-deep);
   border-radius: 9px;
   font-size: 19px;
-  box-shadow: inset 0 0 0 1.5px #9d6423;
+  box-shadow: inset 0 0 0 1.5px var(--primary-deep);
 }
 .brand-text { min-width: 0; }
 .brand-text h1 { font-size: 17px; line-height: 1.15; letter-spacing: 1px; }
@@ -67,7 +96,7 @@ input, textarea, select { font-family: inherit; }
   display: grid; place-items: center;
   border-radius: 50%;
   background: rgba(255, 255, 255, .18);
-  color: #fdf6ea;
+  color: var(--brand-ink);
   font-size: 15px;
   transition: background .15s;
 }
@@ -93,8 +122,8 @@ input, textarea, select { font-family: inherit; }
 .stat-box b { display: block; font-size: 17px; }
 .stat-box span { font-size: 10px; color: var(--muted); }
 .stat-box.plans b { color: var(--primary-deep); }
-.stat-box.ongoing b { color: #5a6f9e; }
-.stat-box.donec b { color: #5e8f52; }
+.stat-box.ongoing b { color: var(--ongoing-ink); }
+.stat-box.donec b { color: var(--done-ink); }
 
 /* ===== 分组标题 ===== */
 .group-h {
@@ -136,14 +165,14 @@ input, textarea, select { font-family: inherit; }
 
 /* 状态标签 */
 .tag { flex: none; font-size: 10px; font-weight: 600; padding: 2.5px 9px; border-radius: 999px; border: 1px solid; margin-top: 2px; }
-.tag-plan { color: #5a6f9e; background: #e9eef8; border-color: #c9d5ec; }
-.tag-ongoing { color: #b06a1f; background: #f9edd9; border-color: #ecd3a8; }
-.tag-done { color: #5e8f52; background: #e7f1e2; border-color: #c8dcc0; }
+.tag-plan { color: var(--tag-plan-ink); background: var(--tag-plan-bg); border-color: var(--tag-plan-line); }
+.tag-ongoing { color: var(--tag-ongoing-ink); background: var(--tag-ongoing-bg); border-color: var(--tag-ongoing-line); }
+.tag-done { color: var(--tag-done-ink); background: var(--tag-done-bg); border-color: var(--tag-done-line); }
 
 /* 进度条 */
-.bar { height: 6px; background: #efe4cd; border-radius: 999px; overflow: hidden; }
-.bar i { display: block; height: 100%; background: linear-gradient(90deg, #d99c52, #b27335); border-radius: 999px; transition: width .25s; }
-.bar.over i { background: linear-gradient(90deg, #cf6a3f, #b6482e); }
+.bar { height: 6px; background: var(--bar-track); border-radius: 999px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--bar-fill-grad); border-radius: 999px; transition: width .25s; }
+.bar.over i { background: var(--bar-over-grad); }
 .bar-label { font-size: 10px; color: var(--muted); margin-top: 4px; }
 .bar-row { display: flex; align-items: center; gap: 9px; }
 .bar-row .bar { flex: 1; }
@@ -178,7 +207,7 @@ input, textarea, select { font-family: inherit; }
 .btn-mini {
   font-size: 12px; font-weight: 600; color: var(--primary-deep);
   padding: 6px 13px; border-radius: 999px;
-  background: var(--primary-soft); border: 1px solid #e9d2ac;
+  background: var(--primary-soft); border: 1px solid var(--soft-line);
 }
 .btn-mini:active { transform: scale(.95); }
 .dt-money { display: flex; align-items: center; gap: 8px; margin-top: 11px; font-size: 12px; color: var(--ink-2); flex-wrap: wrap; }
@@ -197,7 +226,7 @@ input, textarea, select { font-family: inherit; }
   margin: 18px 2px 9px;
   font-size: 13.5px; font-weight: 700; color: var(--ink);
 }
-.sec-act { font-size: 12px; font-weight: 600; color: var(--primary-deep); padding: 5px 12px; background: var(--primary-soft); border: 1px solid #e9d2ac; border-radius: 999px; }
+.sec-act { font-size: 12px; font-weight: 600; color: var(--primary-deep); padding: 5px 12px; background: var(--primary-soft); border: 1px solid var(--soft-line); border-radius: 999px; }
 .sec-act:active { transform: scale(.95); }
 
 /* 每日行程 */
@@ -212,7 +241,7 @@ input, textarea, select { font-family: inherit; }
 .day-head {
   display: flex; align-items: center; gap: 8px;
   padding: 10px 12px;
-  background: #faf3e6;
+  background: var(--day-head-bg);
   border-bottom: 1px solid var(--line);
 }
 .day-head b { font-size: 13px; }
@@ -220,11 +249,11 @@ input, textarea, select { font-family: inherit; }
 .day-del { margin-left: auto; font-size: 11px; color: var(--muted); padding: 3px 8px; border-radius: 999px; }
 .day-del:active { color: var(--danger); background: var(--danger-bg); }
 .it-row { display: flex; align-items: center; gap: 9px; padding: 8px 10px 8px 12px; }
-.day-head + .it-row, .it-row + .it-row { border-top: 1px dashed #ecdfc8; }
+.day-head + .it-row, .it-row + .it-row { border-top: 1px dashed var(--row-line); }
 .chk {
   width: 20px; height: 20px; flex: none;
   display: grid; place-items: center;
-  border: 2px solid #d3c3a6;
+  border: 2px solid var(--chk-border);
   border-radius: 50%;
   color: #fff; font-size: 12px; font-weight: 700;
   transition: all .15s;
@@ -243,8 +272,8 @@ input, textarea, select { font-family: inherit; }
 .it-add, .pk-add {
   display: flex; align-items: center; gap: 6px;
   padding: 8px 10px;
-  border-top: 1px dashed #ecdfc8;
-  background: #fdfaf2;
+  border-top: 1px dashed var(--row-line);
+  background: var(--add-bg);
 }
 .time-in {
   width: 88px; flex: none;
@@ -289,11 +318,11 @@ input, textarea, select { font-family: inherit; }
   margin: 9px 2px 1px;
 }
 .pk-row { display: flex; align-items: center; gap: 9px; padding: 7px 0 7px 2px; }
-.pk-row + .pk-row { border-top: 1px dashed #f0e4cd; }
+.pk-row + .pk-row { border-top: 1px dashed var(--row-line-2); }
 .pk-text { flex: 1; min-width: 0; font-size: 13.5px; word-break: break-all; }
 .pk-row.done .chk { background: var(--primary); border-color: var(--primary); }
 .pk-row.done .pk-text { color: var(--muted); text-decoration: line-through; }
-.pk-del { flex: none; font-size: 12px; color: #c4b193; padding: 2px 7px; border-radius: 8px; }
+.pk-del { flex: none; font-size: 12px; color: var(--del-ink); padding: 2px 7px; border-radius: 8px; }
 .pk-del:active { color: var(--danger); background: var(--danger-bg); }
 .cat-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 9px 0 3px; }
 .cat-chip {
@@ -318,7 +347,7 @@ input, textarea, select { font-family: inherit; }
   margin-bottom: 11px;
 }
 .tk-row { display: flex; align-items: center; gap: 10px; padding: 9px 0 9px 2px; }
-.tk-row + .tk-row { border-top: 1px dashed #f0e4cd; }
+.tk-row + .tk-row { border-top: 1px dashed var(--row-line-2); }
 .tk-thumb {
   width: 56px; height: 56px; flex: none;
   object-fit: cover;
@@ -364,8 +393,8 @@ input, textarea, select { font-family: inherit; }
 .fab {
   padding: 10px 16px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #d99c52, #b27335);
-  color: #fdf6ea; font-size: 13px; font-weight: 600;
+  background: var(--brand-grad);
+  color: var(--brand-ink); font-size: 13px; font-weight: 600;
   box-shadow: var(--shadow);
 }
 .fab:active { transform: scale(.94); }
@@ -390,7 +419,7 @@ input, textarea, select { font-family: inherit; }
 .me-item .mi-icon { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 15px; background: var(--primary-soft); flex: none; }
 .me-item .mi-main { flex: 1; }
 .me-item .mi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-.me-item .mi-arrow { color: #cdbb9e; }
+.me-item .mi-arrow { color: var(--arrow-ink); }
 .me-item.danger { color: var(--danger); }
 .me-item.danger .mi-icon { background: var(--danger-bg); }
 .me-about { padding: 14px 16px; font-size: 12px; color: var(--muted); line-height: 1.8; }
@@ -523,8 +552,8 @@ input, textarea, select { font-family: inherit; }
   transition: all .15s;
 }
 .btn:active { transform: scale(.96); }
-.btn.primary { background: var(--primary); border-color: var(--primary); color: #fdf6ea; font-weight: 600; }
-.btn.danger { color: var(--danger); border-color: #e5c4b5; }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: var(--brand-ink); font-weight: 600; }
+.btn.danger { color: var(--danger); border-color: var(--danger-line); }
 .btn.block { width: 100%; }
 
 /* toast */
@@ -532,7 +561,7 @@ input, textarea, select { font-family: inherit; }
   position: fixed; left: 50%; bottom: 90px;
   transform: translate(-50%, 16px);
   background: rgba(59, 47, 33, .92);
-  color: #f6efe2;
+  color: var(--toast-ink);
   font-size: 13px;
   padding: 10px 18px;
   border-radius: 999px;
@@ -546,11 +575,58 @@ input, textarea, select { font-family: inherit; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* 版本号 */
-.data-ver { position: fixed; right: 8px; bottom: 52px; font-size: 10px; color: #c3b394; z-index: 40; pointer-events: none; }
+.data-ver { position: fixed; right: 8px; bottom: 52px; font-size: 10px; color: var(--data-ver-ink); z-index: 40; pointer-events: none; }
 
 @media (max-width: 380px) {
   .brand-text h1 { font-size: 15px; }
   .stat-box b { font-size: 15px; }
   .dt-emoji { width: 40px; height: 40px; font-size: 21px; }
   .num-in { width: 84px; }
+}
+
+/* ============================================================
+   暗夜模式（html[data-theme="dark"]）
+   公共变量值与宿主 css/theme-dark.css 保持一致，主壳内嵌时两处同值不冲突；
+   独立打开（宿主暗色样式 404）由本块兜底。theme.js 负责在 <html> 上置 data-theme。
+   ============================================================ */
+html[data-theme="dark"] {
+  --bg: #161311;
+  --surface: #211d1a;
+  --ink: #e8e4dc;
+  --ink-2: #c9c2b8;
+  --muted: #9a938a;
+  --line: rgba(255, 255, 255, .10);
+  --primary: #d06a44;
+  --primary-deep: #b8542f;
+  --primary-soft: rgba(208, 106, 68, .16);
+  --danger: #e07a6a;
+  --danger-bg: rgba(224, 122, 106, .14);
+  --shadow: 0 6px 24px rgba(0, 0, 0, .40);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, .30);
+  /* 模块特有变量（light 值见 :root）：暖琥珀品牌转深，状态色用提亮变体保证对比 ≥4.5:1 */
+  --brand-grad: linear-gradient(135deg, #8f5e24 0%, #6f4819 100%);
+  --ongoing-ink: #7aa2e8;
+  --done-ink: #4db37e;
+  --tag-plan-ink: #7aa2e8;
+  --tag-plan-bg: rgba(122, 162, 232, .16);
+  --tag-plan-line: rgba(122, 162, 232, .40);
+  --tag-ongoing-ink: #e0a34a;
+  --tag-ongoing-bg: rgba(224, 163, 74, .16);
+  --tag-ongoing-line: rgba(224, 163, 74, .40);
+  --tag-done-ink: #4db37e;
+  --tag-done-bg: rgba(63, 174, 120, .16);
+  --tag-done-line: rgba(63, 174, 120, .40);
+  --bar-track: rgba(255, 255, 255, .10);
+  --bar-over-grad: linear-gradient(90deg, #e08a5e, #cf6a3f);
+  --soft-line: rgba(224, 154, 98, .40);
+  --day-head-bg: #262119;
+  --row-line: rgba(255, 255, 255, .08);
+  --row-line-2: rgba(255, 255, 255, .08);
+  --chk-border: rgba(255, 255, 255, .28);
+  --add-bg: #262119;
+  --del-ink: #6b655b;
+  --arrow-ink: #5f584e;
+  --danger-line: rgba(224, 122, 106, .45);
+  --data-ver-ink: #6b655b;
+  color-scheme: dark;
 }
