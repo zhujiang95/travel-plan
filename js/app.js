@@ -65,16 +65,6 @@
     confirmCb = null;
   }
 
-  /* ---------- 全屏看图 ---------- */
-  function openImageViewer(src) {
-    $('imgViewerImg').src = src;
-    $('imgViewer').classList.add('show');
-  }
-  function closeImageViewer() {
-    $('imgViewer').classList.remove('show');
-    $('imgViewerImg').removeAttribute('src');
-  }
-
   /* ---------- 票据照片压缩：长边 1280 JPEG q0.7 → dataURL ---------- */
   function compressPhoto(file, cb) {
     var reader = new FileReader();
@@ -368,12 +358,16 @@
     function save() {
       var title = $('fName').value.trim();
       if (!title) { toast('请输入计划标题'); return; }
+      // 日期倒挂校验：返程不能早于出发
+      var startDate = $('fStart').value;
+      var endDate = $('fEnd').value;
+      if (startDate && endDate && endDate < startDate) { toast('返程日期不能早于出发日期'); return; }
       S.planAdd({
         title: title,
         destination: $('fDest').value.trim(),
         emoji: picked,
-        startDate: $('fStart').value,
-        endDate: $('fEnd').value
+        startDate: startDate,
+        endDate: endDate
       });
       closeSheet();
       toast('已创建「' + title + '」');
@@ -406,9 +400,12 @@
       toast('已保存');
     });
     $('fDel').addEventListener('click', function () {
-      S.itemRemove(pid, date, iid);
-      closeSheet();
-      toast('已删除');
+      // 删除前二次确认（与 delDay 的 confirmDo 风格一致）
+      confirmDo('删除安排', '删除这条安排？', true, function () {
+        S.itemRemove(pid, date, iid);
+        closeSheet();
+        toast('已删除');
+      });
     });
   }
 
@@ -651,7 +648,14 @@
           toast('已删除');
         });
       } else if (a === 'tkView') {
-        openImageViewer(act.getAttribute('src'));
+        // 票据照片走统一预览组件：带票据名 / 备注 / 行程分类
+        var tkRow = act.closest('.tk-row');
+        var tkObj = null;
+        if (tkRow && p.tickets) p.tickets.forEach(function (x) { if (x.id === tkRow.dataset.tid) tkObj = x; });
+        if (tkObj && tkObj.photo && window.XJImgViewer) {
+          var nm = tkObj.no || ((tkObj.from || '?') + '→' + (tkObj.to || '?'));
+          XJImgViewer.open([{ dataUrl: tkObj.photo, name: nm || '车票', note: tkObj.note, category: p.title }], 0);
+        }
       } else if (a === 'delPlan') {
         confirmDo('删除计划', '将删除「' + p.title + '」及全部行程与清单，并同步到其他设备，确定？', true, function () {
           S.planRemove(pid);
@@ -720,12 +724,13 @@
       closeModal();
       if (cb) cb();
     });
-    $('imgViewer').addEventListener('click', closeImageViewer);
   }
 
   function init() {
     bind();
     render();
+    // 存储写满提示
+    S.onQuota = function () { toast('存储空间不足，最新修改可能未保存'); };
     S.onChange = render;
     if (window.XJSync) {
       window.XJSync.onChange = render;

@@ -20,7 +20,7 @@
  * 备份导出：AndroidBridge.saveBackup(json, fileName)
  */
 window.TP = window.TP || {};
-window.TP.version = '1.2.0';
+window.TP.version = '1.2.1';
 
 (function () {
   'use strict';
